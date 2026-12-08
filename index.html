@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>잃어버린 목소리 — Потерянный голос</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Brush+Script&family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1a1d24;--ink:#efe6d2;--mute:#a9a293;--paper:#efe6d2;--pink:#2b2620;--pmute:#6d6355;--seal:#b8322a;--gold:#e9b949;--green:#5f9a3a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left))}
+header{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
+.ttl b{font:400 38px/1 "Nanum Brush Script",cursive;color:var(--paper);margin-right:8px}.ttl span{color:var(--mute);font-size:14px}
+.stats{display:flex;gap:12px;align-items:center;font-size:14px;flex-wrap:wrap}
+.hp{position:relative;width:120px;height:20px;background:#3a1f1c;border-radius:10px;overflow:hidden}
+.hp i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#e0574a,#a8302a);transition:width .3s}
+.hp span{position:relative;display:block;text-align:center;font-size:12px;line-height:20px;font-weight:700}
+.quest{display:flex;gap:10px;align-items:center;margin:10px 0;font-size:15px}
+.seal{flex:none;background:var(--seal);color:var(--paper);font:700 13px "Gowun Batang",serif;padding:3px 6px;border-radius:3px}
+.stage{position:relative;height:clamp(300px,55vh,520px);border-radius:12px;overflow:hidden;border:2px solid #3a3f4a;touch-action:none;user-select:none;-webkit-user-select:none;background:#22262e}
+#cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#pad{position:absolute;left:12px;bottom:12px;display:grid;grid-template:repeat(3,50px)/repeat(3,50px);gap:2px}
+#pad[hidden]{display:none}
+#pad button{background:rgba(20,22,28,.55);color:var(--ink);border:1px solid rgba(255,255,255,.2);border-radius:10px;font-size:18px;padding:0}
+#pad .u{grid-area:1/2}#pad .l{grid-area:2/1}#pad .r{grid-area:2/3}#pad .dn{grid-area:3/2}
+#battle{position:absolute;inset:0;background:radial-gradient(circle at 50% 35%,#4a4f5c,#121419 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;z-index:2}
+#battle[hidden],#card[hidden]{display:none}
+#fArt svg{width:min(38vw,150px);height:auto;display:block;animation:bob 2s ease-in-out infinite}
+#fArt.hit svg{animation:shake .3s}
+.fn{text-align:center}.fn b{font:400 34px/1 "Nanum Brush Script",cursive}.fn span{color:var(--mute);margin-left:6px}
+.bar{width:min(260px,70vw);height:12px;background:#2a2030;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--seal);transition:width .3s}
+#blog{min-height:2.6em;text-align:center;font-size:15px;max-width:440px}
+#bMenu{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px;border:0;padding:0 18px;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+#bMenu button,#cBtn{background:var(--paper);color:var(--pink)}
+.ghost{background:transparent;color:inherit;border:1px solid currentColor}
+#card{position:absolute;inset:0;z-index:4;background:rgba(18,20,25,.82);display:flex;align-items:center;justify-content:center;padding:16px}
+.paper{background:var(--paper);color:var(--pink);border-radius:6px;padding:22px;max-width:460px;box-shadow:0 10px 40px rgba(0,0,0,.5);max-height:100%;overflow:auto}
+.paper h2{margin:0 0 6px;font:400 40px/1.05 "Nanum Brush Script",cursive;color:var(--seal)}
+.paper p{white-space:pre-line;margin:0 0 16px;font-size:15px}
+#cBtn{background:var(--pink);color:var(--paper)}
+#toast{position:absolute;top:12px;left:50%;transform:translate(-50%,-20px);background:var(--paper);color:var(--pink);padding:8px 14px;border-radius:6px;opacity:0;transition:.25s;z-index:3;font-size:14px;font-weight:700;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.sheet{margin-top:12px;background:var(--paper) repeating-linear-gradient(90deg,transparent 0 7px,rgba(120,100,70,.05) 7px 8px);color:var(--pink);border-radius:8px;padding:16px}
+#hint{margin:0;color:var(--pmute)}
+.aT{color:var(--pmute);font-size:14px}
+.ko{font:700 clamp(28px,7.5vw,42px)/1.2 "Gowun Batang",serif;color:var(--seal);margin:4px 0}
+.sub{color:var(--pmute);font-size:15px}
+.btns{display:flex;gap:8px;margin:12px 0 8px}
+.mic{background:var(--pink);color:var(--paper);flex:1}.mic.on{background:var(--seal);animation:pulse 1s infinite}
+#typeF{display:flex;gap:8px}
+#typeF input{flex:1;font-size:16px;font-family:inherit;min-height:44px;border-radius:10px;border:1px solid #c9bea6;background:#fbf7ec;color:var(--pink);padding:0 12px}
+#res{margin-top:8px;font-size:15px;min-height:1.5em;font-weight:700}#res.good{color:#3f7a24}#res.ok{color:#9a6a10}#res.bad{color:var(--seal)}
+#speak.talk #mic,#speak.talk #typeF,#speak.talk #res{display:none}
+#speak.talk .ko{font-size:clamp(22px,6vw,30px);color:var(--pink)}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes pulse{50%{opacity:.75}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="ttl"><b>잃어버린 목소리</b><span>Потерянный голос</span></div>
+    <div class="stats">
+      <div class="hp"><i id="hpBar"></i><span id="hpT"></span></div>
+      <span id="gold"></span><span id="pot"></span>
+      <button id="reset" class="ghost">Заново</button>
+    </div>
+  </header>
+  <div class="quest"><span class="seal">임무</span><span id="quest"></span></div>
+
+  <div class="stage">
+    <canvas id="cv"></canvas>
+    <div id="pad">
+      <button data-d="0,-1" class="u" aria-label="Вверх">▲</button>
+      <button data-d="-1,0" class="l" aria-label="Влево">◀</button>
+      <button data-d="1,0" class="r" aria-label="Вправо">▶</button>
+      <button data-d="0,1" class="dn" aria-label="Вниз">▼</button>
+    </div>
+    <div id="battle" hidden>
+      <div id="fArt"></div>
+      <div class="fn"><b id="fName"></b><span id="fRu"></span></div>
+      <div class="bar"><i id="fBar"></i></div>
+      <div id="blog"></div>
+      <div id="bMenu"><button id="bAtk">Атака</button><button id="bPot">Зелье</button><button id="bRun">Сбежать</button></div>
+    </div>
+    <div id="card" hidden><div class="paper"><h2 id="cT"></h2><p id="cB"></p><button id="cBtn"></button></div></div>
+    <div id="toast"></div>
+  </div>
+
+  <section class="sheet">
+    <p id="hint">Ходите стрелками или кнопками. Подойдите к жителю или предмету — появится фраза, которую нужно сказать по-корейски. Каждое сказанное слово возвращает миру цвет. Чтобы сразиться, наступите на врага.</p>
+    <div id="speak" hidden>
+      <div class="aT" id="aT"></div>
+      <div class="ko" id="aKo"></div>
+      <div class="sub" id="aSub"></div>
+      <div class="btns"><button id="mic" class="mic">Сказать</button><button id="hear" class="ghost">Послушать</button></div>
+      <form id="typeF"><input id="typeI" lang="ko" autocomplete="off" placeholder="или напишите по-корейски"><button class="ghost">OK</button></form>
+      <div id="res"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+
+/* ---------- Деревня ---------- */
+const MAP=[
+"BBBBBBBBBDBBBBBBBBBB",
+"B........O.........B",
+"B..HHH...=....HHH..B",
+"B..HHH...=....HHH..B",
+"B...a....=.....C...B",
+"B........=.........B",
+"B.T....W.=====...T.B",
+"B..........=.......B",
+"B..~~~.....=..G....B",
+"B..~~~k....=.......B",
+"B.S........=...HHH.B",
+"B......C...=..SHHH.B",
+"B.T........P.......B",
+"BBBBBBBBBBBBBBBBBBBB"];
+const H=MAP.length,W=MAP[0].length,TS=16;
+const G=[],objs={},chestIdx={},KEY={},wisps=[];let start={x:1,y:1},nC=0;
+MAP.forEach((r,y)=>{G[y]=[];[...r].forEach((c,x)=>{
+  G[y][x]='CDWSGOPak'.includes(c)?'.':c;const k=x+','+y;
+  if(c==='C'){objs[k]={t:'chest',x,y};chestIdx[k]=nC++}
+  if(c==='D')objs[k]={t:'gate',x,y};
+  if(c==='W')objs[k]={t:'well',x,y};
+  if(c==='a'||c==='k'){objs[k]={t:'npc',id:c,x,y};KEY[c]=k}
+  if('SGO'.includes(c)){objs[k]={t:'foe',f:c,x,y};if(c==='S')wisps.push(k);if(c==='O')KEY.boss=k}
+  if(c==='P')start={x,y};
+})});
+const LOOT=[{gold:10,potion:1},{gold:20,potion:1}];
+
+/* ---------- Слова ---------- */
+const ACT={
+  chest:{t:'Открыть сундук',ko:'열다',rom:'yeolda',tr:'открывать'},
+  well:{t:'Попить из колодца (лечит)',ko:'물을 마시다',rom:'mureul masida',tr:'пить воду'}
+};
+const NPC={
+  a:{name:'할머니',ru:'Бабушка',t:'Поздороваться с бабушкой',ask:{ko:'안녕하세요',rom:'annyeonghaseyo',tr:'здравствуйте'}},
+  k:{name:'아이',ru:'Ребёнок',t:'Спросить, всё ли в порядке',ask:{ko:'괜찮아?',rom:'gwaenchana?',tr:'ты в порядке?'}}
+};
+const FOES={
+  S:{name:'도깨비불',ru:'Блуждающий огонь',hp:20,atk:4,dmg:10,gold:5,lines:[
+    {ko:'공격',rom:'gonggyeok',tr:'атака'},{ko:'치다',rom:'chida',tr:'бить'},{ko:'꺼져',rom:'kkeojyeo',tr:'исчезни!'}]},
+  G:{name:'도깨비',ru:'Токкэби',hp:40,atk:7,dmg:14,gold:15,lines:[
+    {ko:'칼로 베다',rom:'kallo beda',tr:'рубить мечом'},{ko:'세게 때리다',rom:'sege ttaerida',tr:'сильно ударить'},{ko:'불을 쏘다',rom:'bureul ssoda',tr:'выстрелить огнём'}]},
+  O:{name:'그림자 도깨비',ru:'Теневой токкэби',hp:90,atk:11,dmg:22,gold:50,lines:[
+    {ko:'내 목소리를 돌려줘',rom:'nae moksorireul dollyeojwo',tr:'верни мой голос'},{ko:'나는 너를 이길 거야',rom:'naneun neoreul igil geoya',tr:'я тебя одолею'},{ko:'빛의 힘으로 공격한다',rom:'bichui himeuro gonggyeokhanda',tr:'атакую силой света'}]}
+};
+const HEAL={ko:'물약을 마시다',rom:'mullyageul masida',tr:'выпить зелье'};
+const RUN={ko:'도망가다',rom:'domangada',tr:'убегать'};
+
+/* ---------- Сохранение ---------- */
+const FRESH=()=>({hp:60,max:60,gold:0,potion:1,x:start.x,y:start.y,px:start.x,py:start.y,done:[],reward:false,free:false,intro:false,end:false});
+let S=FRESH();
+try{const s=JSON.parse(localStorage.getItem('moksori'));if(s)S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem('moksori',JSON.stringify(S))}catch(e){}};
+const isDone=k=>S.done.includes(k);
+const rT={};let freeT=S.free?-1e9:0;
+function markDone(k){if(!isDone(k)){S.done.push(k);rT[k]=performance.now()}}
+const wd=()=>wisps.filter(isDone).length;
+const P={px:S.x,py:S.y,dir:'d'};
+
+/* ---------- Сравнение произношения (по чамо) ---------- */
+function jamo(s){const out=[];for(const ch of s.replace(/[\s.,!?~'"]/g,'')){const c=ch.charCodeAt(0);
+  if(c>=0xAC00&&c<=0xD7A3){const v=c-0xAC00;out.push('a'+Math.floor(v/588),'b'+Math.floor(v%588/28));const j=v%28;if(j)out.push('c'+j)}
+  else out.push(ch.toLowerCase())}return out}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);
+  for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[n]}
+function sim(x,y){const a=jamo(x),b=jamo(y);const L=Math.max(a.length,b.length);return L?Math.max(0,1-lev(a,b)/L):0}
+const pc=a=>Math.round(a*100)+'%';
+
+/* ---------- Интерфейс ---------- */
+function questText(){if(S.free)return 'Деревня свободна! Дальше — бамбуковый лес (скоро)';
+  if(!isDone(KEY.a))return 'Поговорите с бабушкой у дома (할머니)';
+  if(!isDone(KEY.k))return 'Найдите ребёнка у пруда (아이)';
+  if(wd()<2)return 'Прогоните блуждающие огни 도깨비불 ('+wd()+'/2)';
+  if(!S.reward)return 'Вернитесь к ребёнку';
+  return 'Победите теневого токкэби у северных ворот'}
+function hud(){$('hpBar').style.width=(S.hp/S.max*100)+'%';$('hpT').textContent='HP '+S.hp+'/'+S.max;
+  $('gold').textContent='금 '+S.gold;$('pot').textContent='물약 '+S.potion;$('quest').textContent=questText()}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2400)}
+function card(t,b,btn,fn){$('cT').textContent=t;$('cB').textContent=b;$('cBtn').textContent=btn;$('card').hidden=false;$('pad').hidden=true;
+  $('cBtn').onclick=()=>{$('card').hidden=true;$('pad').hidden=!!battle;fn&&fn()}}
+
+let cur=null,talkKo='';
+function ask(title,p,cb,talk){cur=talk?null:{p,cb};talkKo=p.ko;$('speak').classList.toggle('talk',!!talk);
+  $('aT').textContent=title;$('aKo').textContent=p.ko;$('aSub').textContent=[p.rom,p.tr].filter(Boolean).join(' · ');
+  $('res').textContent='';$('res').className='';$('speak').hidden=false;$('hint').hidden=true}
+function idle(){cur=null;talkKo='';$('speak').hidden=true;$('hint').hidden=!!battle}
+function judge(alts){if(!cur)return;let best=0,heard='';
+  for(const a of alts){const s=sim(a,cur.p.ko);if(s>=best){best=s;heard=a}}
+  const r=$('res');r.textContent='Услышал: «'+(heard||'—')+'» · точность '+pc(best);
+  r.className=best>=.85?'good':best>=.6?'ok':'bad';cur.cb(best)}
+const fail=()=>{$('res').textContent+=' — нужно от 70%, попробуйте ещё'};
+
+/* ---------- Речь ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+$('mic').onclick=()=>{if(!cur||busy)return;const r=$('res');
+  if(!SR){r.className='bad';r.textContent='Этот браузер не распознаёт речь — напишите ответ ниже. Лучше всего работает Chrome.';return}
+  if(rec){rec.stop();return}
+  rec=new SR();rec.lang='ko-KR';rec.maxAlternatives=5;rec.interimResults=false;let got=false;
+  $('mic').classList.add('on');$('mic').textContent='Слушаю…';
+  rec.onresult=e=>{got=true;judge([...e.results[0]].map(a=>a.transcript))};
+  rec.onerror=e=>{got=true;r.className='bad';r.textContent=(e.error==='not-allowed'||e.error==='service-not-allowed')?'Нет доступа к микрофону — разрешите его в браузере':e.error==='no-speech'?'Ничего не услышал, попробуйте ещё':'Ошибка распознавания: '+e.error};
+  rec.onend=()=>{rec=null;$('mic').classList.remove('on');$('mic').textContent='Сказать';if(!got){r.className='bad';r.textContent='Ничего не услышал, попробуйте ещё'}};
+  try{rec.start()}catch(e){rec=null;$('mic').classList.remove('on');$('mic').textContent='Сказать'}};
+$('hear').onclick=()=>{if(!talkKo||!window.speechSynthesis)return;speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(talkKo);u.lang='ko-KR';u.rate=.8;speechSynthesis.speak(u)};
+$('typeF').onsubmit=e=>{e.preventDefault();const v=$('typeI').value.trim();if(!v||busy)return;$('typeI').value='';judge([v])};
+
+/* ---------- Мир ---------- */
+function blocked(x,y){const g=G[y]&&G[y][x];if(!g||'BHT~'.includes(g))return true;
+  const o=objs[x+','+y];if(!o||o.t==='foe')return false;if(o.t==='gate')return !S.free;return true}
+let near=null,battle=null,busy=false;
+function move(dx,dy){if(battle||!$('card').hidden)return;P.dir=dx>0?'r':dx<0?'l':dy>0?'d':'u';const nx=S.x+dx,ny=S.y+dy;
+  if(blocked(nx,ny)){checkNear();return}
+  S.px=S.x;S.py=S.y;S.x=nx;S.y=ny;save();const o=objs[nx+','+ny];
+  if(o&&o.t==='foe'&&!isDone(nx+','+ny)){startBattle(o);return}
+  if(o&&o.t==='gate'){toast('Бамбуковый лес (대나무 숲) — в следующей версии');S.x=S.px;S.y=S.py;save()}
+  checkNear()}
+function line(id){if(id==='a'){if(S.free)return ['마을이 다시 말해요!','Деревня снова говорит! Спасибо тебе, странник.'];
+    if(!isDone(KEY.k))return ['고마워요! 목소리가 돌아왔어요.','Спасибо! Ко мне вернулся голос. Мой внук у пруда совсем напуган — помоги ему.'];
+    if(!S.reward)return ['아이를 도와주세요.','Помоги ребёнку, прошу.'];
+    return ['문 앞에 그림자 도깨비가 있어요.','У ворот стоит теневой токкэби. Это он украл наши голоса.']}
+  if(S.free)return ['형, 최고예요!','Ты лучший!'];
+  if(wd()<2)return ['무서워요! 도깨비불이 있어요.','Мне страшно! Тут блуждающие огни. Прогони их, пожалуйста! ('+wd()+'/2)'];
+  return ['고마워요! 이거 받으세요.','Спасибо! Вот, возьми зелья.']}
+function checkNear(){if(battle)return;let f=null;
+  for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){const o=objs[(S.x+dx)+','+(S.y+dy)];
+    if(o&&o.t!=='foe'&&!(o.t==='chest'&&isDone(o.x+','+o.y))&&!(o.t==='gate'&&S.free)){f=o;break}}
+  if(f===near)return;near=f;if(!f){idle();return}
+  const k=f.x+','+f.y;
+  if(f.t==='npc'){const n=NPC[f.id];
+    if(!isDone(k)){ask(n.t,n.ask,acc=>{if(acc<.7){fail();return}markDone(k);save();hud();toast(n.ru+' снова может говорить!');near=null;checkNear()});return}
+    if(f.id==='k'&&wd()>=2&&!S.reward){S.reward=true;S.potion+=2;save();hud();toast('+2 зелья')}
+    const [ko,ru]=line(f.id);ask(n.name+' · '+n.ru,{ko,tr:ru},null,true);return}
+  if(f.t==='gate'){ask('Северные ворота · 문',{ko:'문이 잠겼어요.',tr:'Ворота заперты. Их сторожит тень.'},null,true);return}
+  const a=ACT[f.t];ask(a.t,a,acc=>{if(acc<.7){fail();return}doAct(f)})}
+function doAct(o){const k=o.x+','+o.y;
+  if(o.t==='chest'){markDone(k);const l=LOOT[chestIdx[k]%LOOT.length];S.gold+=l.gold;S.potion+=l.potion;toast('상자 открыт: +'+l.gold+' золота, +'+l.potion+' зелье')}
+  else{markDone(k);S.hp=S.max;toast('Здоровье восстановлено')}
+  save();hud();near=null;checkNear()}
+
+/* ---------- Бой ---------- */
+const blog=m=>{$('blog').textContent=m};
+const bhud=()=>{$('fBar').style.width=(battle.hp/battle.F.hp*100)+'%'};
+function art(f){const sh='<ellipse cx="50" cy="94" rx="30" ry="5" fill="#000" opacity=".35"/>';
+  if(f==='S')return '<svg viewBox="0 0 100 100">'+sh+'<path d="M50 8C62 30 80 44 76 66A26 26 0 0 1 24 66C20 44 40 36 50 8Z" fill="#6fc3ff"/><path d="M50 40C58 54 66 60 62 72A12 12 0 0 1 38 72C36 60 46 54 50 40Z" fill="#e6f6ff"/><circle cx="42" cy="66" r="3.5" fill="#123"/><circle cx="58" cy="66" r="3.5" fill="#123"/></svg>';
+  if(f==='G')return '<svg viewBox="0 0 100 100">'+sh+'<path d="M32 30L26 8L42 26ZM68 30L74 8L58 26Z" fill="#efe6d2"/><ellipse cx="50" cy="58" rx="30" ry="32" fill="#c8463a"/><circle cx="39" cy="50" r="6" fill="#ffd54a"/><circle cx="61" cy="50" r="6" fill="#ffd54a"/><circle cx="39" cy="51" r="2.5" fill="#211"/><circle cx="61" cy="51" r="2.5" fill="#211"/><path d="M34 68Q50 80 66 68" stroke="#2a1410" stroke-width="4" fill="none"/><path d="M40 70L43 76L46 72ZM54 72L57 76L60 70Z" fill="#efe6d2"/><rect x="80" y="40" width="12" height="44" rx="6" fill="#7a4b2a"/><circle cx="86" cy="50" r="2" fill="#d8b04a"/><circle cx="86" cy="62" r="2" fill="#d8b04a"/></svg>';
+  return '<svg viewBox="0 0 100 100">'+sh+'<path d="M50 2L56 26H44Z" fill="#cfc6e0"/><path d="M18 92Q12 40 50 22Q88 40 82 92Z" fill="#3a2c4a"/><path d="M18 92Q30 80 34 92Q42 82 50 92Q58 82 66 92Q72 80 82 92" fill="#2a1f36"/><path d="M32 48L46 54M68 48L54 54" stroke="#ff5a4a" stroke-width="6" stroke-linecap="round"/><path d="M38 72Q50 66 62 72" stroke="#120c18" stroke-width="4" fill="none"/></svg>'}
+function startBattle(o){const F=FOES[o.f];battle={o,F,hp:F.hp};near=null;busy=false;
+  $('battle').hidden=false;$('pad').hidden=true;$('fName').textContent=F.name;$('fRu').textContent=F.ru;$('fArt').innerHTML=art(o.f);
+  blog(F.ru+' преграждает путь! Выберите действие и скажите его.');bhud();menu()}
+function menu(){idle();$('bPot').textContent='Зелье ('+S.potion+')';$('bPot').disabled=!S.potion||busy;$('bAtk').disabled=$('bRun').disabled=busy}
+$('bAtk').onclick=()=>{if(!battle||busy)return;const L=battle.F.lines;ask('Атака — чем точнее, тем больнее',L[Math.floor(Math.random()*L.length)],attack)};
+$('bPot').onclick=()=>{if(!battle||busy||!S.potion)return;ask('Выпить зелье (+30 HP)',HEAL,acc=>{
+  if(acc<.6){blog('Зелье не выпито — точность '+pc(acc));enemyTurn();return}
+  S.potion--;S.hp=Math.min(S.max,S.hp+30);hud();save();blog('Вы выпили зелье: +30 HP');enemyTurn()})};
+$('bRun').onclick=()=>{if(!battle||busy)return;ask('Сбежать',RUN,acc=>{
+  if(acc<.6){blog('Сбежать не вышло — точность '+pc(acc));enemyTurn();return}
+  S.x=S.px;S.y=S.py;save();endBattle();toast('Вы сбежали')})};
+function attack(acc){const b=battle;if(!b)return;
+  if(acc<.5){blog('Промах — точность '+pc(acc)+'. Нужно хотя бы 50%');enemyTurn();return}
+  const crit=acc>=.95,d=Math.round(b.F.dmg*acc*(crit?1.5:1));b.hp=Math.max(0,b.hp-d);
+  const a=$('fArt');a.classList.remove('hit');void a.offsetWidth;a.classList.add('hit');
+  blog((crit?'Критический удар! ':'')+'Урон '+d+' (точность '+pc(acc)+')');bhud();
+  if(b.hp<=0){win();return}enemyTurn()}
+function enemyTurn(){busy=true;menu();setTimeout(()=>{if(!battle)return;const F=battle.F;
+  const d=Math.max(1,F.atk+Math.floor(Math.random()*5)-2);S.hp=Math.max(0,S.hp-d);hud();save();
+  blog($('blog').textContent+' · '+F.ru+' бьёт: −'+d+' HP');
+  if(S.hp<=0){setTimeout(lose,900);return}busy=false;menu()},900)}
+function win(){busy=true;menu();const b=battle,k=b.o.x+','+b.o.y;markDone(k);S.gold+=b.F.gold;
+  const boss=b.o.f==='O';if(boss){S.free=true;freeT=performance.now()}save();hud();
+  blog('Победа! '+b.F.name+' рассеялся. +'+b.F.gold+' золота');
+  setTimeout(()=>{endBattle();toast('승리! +'+b.F.gold+' золота');if(boss&&!S.end){S.end=true;save();
+    setTimeout(()=>card('목소리가 돌아왔어요!','Голос вернулся в деревню — люди снова говорят, а мир снова цветной.\n\nПролог пройден. Северные ворота ведут в бамбуковый лес (대나무 숲), где живёт лиса-оборотень 구미호. Его нарисуем в следующей версии.','Гулять дальше'),1600)}},1300)}
+function lose(){S.hp=S.max;S.gold=Math.floor(S.gold/2);S.x=start.x;S.y=start.y;P.px=S.x;P.py=S.y;save();hud();endBattle();toast('Вы пали… и очнулись у входа')}
+function endBattle(){battle=null;busy=false;$('battle').hidden=true;$('pad').hidden=false;near=null;idle();checkNear()}
+
+/* ---------- Управление ---------- */
+const K={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const v=K[e.key]||K[e.key.toLowerCase()];if(v){e.preventDefault();move(v[0],v[1])}});
+let rep=null;const stop=()=>{clearInterval(rep);rep=null};
+document.querySelectorAll('#pad button').forEach(b=>{const [dx,dy]=b.dataset.d.split(',').map(Number);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();stop();move(dx,dy);rep=setInterval(()=>move(dx,dy),170)});
+  ['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,stop))});
+let rs=0;$('reset').onclick=()=>{if(Date.now()-rs>3000){rs=Date.now();toast('Нажмите ещё раз, чтобы начать заново');return}
+  S=FRESH();S.intro=true;freeT=0;P.px=S.x;P.py=S.y;save();hud();if(battle)endBattle();near=null;idle();checkNear();toast('Новая игра')};
+
+/* ---------- Отрисовка: мир рисуется мелко и увеличивается — получается пиксель-арт ---------- */
+const cv=$('cv'),cx=cv.getContext('2d'),off=document.createElement('canvas'),o=off.getContext('2d');
+let VW=1,VH=1,k=2,ow=1,oh=1;
+function resize(){const r=cv.parentElement.getBoundingClientRect(),d=window.devicePixelRatio||1;VW=r.width;VH=r.height;
+  cv.width=Math.round(VW*d);cv.height=Math.round(VH*d);cx.setTransform(d,0,0,d,0,0);
+  k=Math.max(2,Math.floor(Math.min(VW/(10*TS),VH/(7*TS))));ow=Math.ceil(VW/k);oh=Math.ceil(VH/k);off.width=ow;off.height=oh}
+const ro=new ResizeObserver(resize);ro.observe(cv.parentElement);
+const R=(x,y,w,h,c)=>{o.fillStyle=c;o.fillRect(x,y,w,h)};
+const C=(x,y,r,c)=>{o.fillStyle=c;o.beginPath();o.arc(x,y,r,0,7);o.fill()};
+let LB=[];
+function house(x,y,X,Y){const up=G[y-1]&&G[y-1][x]==='H',L=G[y][x-1]==='H',Rt=G[y][x+1]==='H';
+  if(!up){R(X,Y+2,16,10,'#3b4250');for(let i=1;i<16;i+=4)R(X+i,Y+3,1,8,'#2c313c');R(X,Y+11,16,2,'#59617a');
+    if(!L)R(X,Y,3,4,'#3b4250');if(!Rt)R(X+13,Y,3,4,'#3b4250');R(X,Y+13,16,3,'#e9e1cc');R(X,Y+13,16,1,'#7a4b2a');return}
+  R(X,Y,16,16,'#e9e1cc');R(X,Y+15,16,1,'#5a3a20');if(!L)R(X,Y,2,16,'#7a4b2a');if(!Rt)R(X+14,Y,2,16,'#7a4b2a');
+  if(L&&Rt){R(X+4,Y+2,8,13,'#8a5a32');R(X+7,Y+2,1,13,'#6b4224')}else{R(X+4,Y+3,8,7,'#d8cdb2');R(X+8,Y+3,1,7,'#7a4b2a');R(X+4,Y+6,8,1,'#7a4b2a')}}
+function tile(x,y,t){const X=x*TS,Y=y*TS,g=G[y][x],h=(x*7+y*13)%11;
+  if(g==='~'){R(X,Y,16,16,'#4a8fc4');R(X+2+((t/500+x)|0)%5,Y+5,5,1,'#8cc4ea');R(X+8,Y+11,4,1,'#8cc4ea');return}
+  R(X,Y,16,16,(x+y)%2?'#6f9e4f':'#699849');if(h<3)R(X+h*4+2,Y+(h*5)%12+2,1,2,'#58853c');
+  if(g==='=')R(X,Y,16,16,'#c9ab7a'),h<4&&R(X+h*3+3,Y+h*2+4,2,1,'#a88a5c');
+  if(g==='H')house(x,y,X,Y);
+  if(g==='B'){for(const s of [2,7,12]){R(X+s,Y,2,16,'#5f9a3a');R(X+s,Y+5,2,1,'#a6d474');R(X+s,Y+12,2,1,'#a6d474')}R(X+4,Y+3,3,1,'#7cbc4c');R(X+9,Y+9,3,1,'#7cbc4c')}
+  if(g==='T'){R(X+3,Y+13,10,2,'rgba(0,0,0,.25)');R(X+7,Y+9,2,5,'#6b4a2b');C(X+8,Y+7,6,'#2f7d3a');C(X+6,Y+5,3,'#45a04f');C(X+11,Y+4,2,'#e98aa8')}}
+function obj(q,t,lab){const X=q.x*TS,Y=q.y*TS,key=q.x+','+q.y,d=isDone(key),b=Math.round(Math.sin(t/300+q.x));
+  if(q.t==='chest'){R(X+3,Y+13,10,2,'rgba(0,0,0,.25)');R(X+3,Y+6,10,7,'#9a6a32');R(X+3,Y+4,10,3,d?'#3a2414':'#b07a3a');R(X+7,Y+6,2,3,'#d8b04a');if(!d)lab('상자',X+8,Y)}
+  else if(q.t==='gate'){if(S.free)R(X,Y,16,16,'#c9ab7a');else{R(X+3,Y+4,10,12,'#3a2a20')}
+    R(X,Y,16,3,'#8f2620');R(X+1,Y+3,3,13,'#b8322a');R(X+12,Y+3,3,13,'#b8322a');for(let i=4;i<12;i+=3)R(X+i,Y,1,3,'#e9b949')}
+  else if(q.t==='well'){C(X+8,Y+9,7,'#8d969c');C(X+8,Y+9,4,'#24384a');R(X+2,Y+1,1,8,'#6b4a2b');R(X+13,Y+1,1,8,'#6b4a2b');R(X+1,Y,14,2,'#7a5230');lab('우물',X+8,Y-1)}
+  else if(q.t==='npc'){R(X+4,Y+14,8,2,'rgba(0,0,0,.3)');
+    if(q.id==='a'){R(X+4,Y+7,8,4,'#f3efe6');R(X+3,Y+10,10,5,'#9c8fb8');C(X+8,Y+5,3,'#f1d3a8');R(X+5,Y+1,6,3,'#c9c9c9');R(X+7,Y,2,1,'#c9c9c9')}
+    else{R(X+5,Y+8,6,5,'#4a7fd0');R(X+5,Y+13,6,2,'#3a3a3a');C(X+8,Y+6,3,'#f1d3a8');R(X+5,Y+2,6,2,'#222')}
+    lab(NPC[q.id].name+(d?'':' …'),X+8,Y-1)}
+  else if(q.t==='foe'&&!d){const f=q.f;
+    if(f==='S'){const fl=Math.sin(t/120+q.x)>0;R(X+4,Y+14,8,2,'rgba(0,0,0,.25)');C(X+8,Y+9+b,4,'#6fc3ff');R(X+7,Y+(fl?2:3)+b,2,5,'#6fc3ff');C(X+8,Y+10+b,2,'#e6f6ff')}
+    else if(f==='G'){R(X+3,Y+14,10,2,'rgba(0,0,0,.3)');R(X+3,Y+5+b,10,9,'#c8463a');R(X+4,Y+2+b,2,3,'#efe6d2');R(X+10,Y+2+b,2,3,'#efe6d2');R(X+5,Y+7+b,2,2,'#ffd54a');R(X+9,Y+7+b,2,2,'#ffd54a');R(X+5,Y+11+b,6,1,'#2a1410');R(X+13,Y+6+b,2,8,'#7a4b2a')}
+    else{R(X,Y+14,16,2,'rgba(0,0,0,.35)');R(X+1,Y-3+b,14,17,'#3a2c4a');R(X+7,Y-7+b,2,4,'#cfc6e0');R(X+4,Y+2+b,3,2,'#ff5a4a');R(X+9,Y+2+b,3,2,'#ff5a4a');R(X+2,Y+12+b,3,2,'#2a1f36');R(X+11,Y+12+b,3,2,'#2a1f36')}
+    lab(FOES[f].name,X+8,Y-(f==='O'?8:1))}
+  if(near===q){o.strokeStyle='rgba(233,185,73,'+(.6+Math.sin(t/200)*.35)+')';o.lineWidth=1;o.strokeRect(X+.5,Y+.5,15,15)}}
+function hero(){const X=Math.round(P.px*TS),Y=Math.round(P.py*TS);R(X+4,Y+14,8,2,'rgba(0,0,0,.3)');
+  R(X+4,Y+7,8,6,'#2f5fa8');R(X+4,Y+12,8,2,'#efe6d2');R(X+4,Y+10,8,1,'#b8322a');C(X+8,Y+5,3,'#f1d3a8');R(X+5,Y+1,6,2,'#222');R(X+7,Y-1,2,2,'#222');
+  if(P.dir!=='u'){const e=P.dir==='l'?-1:P.dir==='r'?1:0;R(X+6+e,Y+5,1,1,'#222');R(X+9+e,Y+5,1,1,'#222')}}
+function world(t,ox,oy,lab){o.save();o.translate(-ox,-oy);for(let y=0;y<H;y++)for(let x=0;x<W;x++)tile(x,y,t);
+  for(const q in objs)obj(objs[q],t,lab);hero();o.restore()}
+function frame(t){P.px+=(S.x-P.px)*.3;P.py+=(S.y-P.py)*.3;if(Math.abs(S.x-P.px)<.02)P.px=S.x;if(Math.abs(S.y-P.py)<.02)P.py=S.y;
+  const mw=W*TS,mh=H*TS;let ox=P.px*TS+8-ow/2,oy=P.py*TS+8-oh/2;
+  ox=Math.round(mw<=ow?(mw-ow)/2:Math.max(0,Math.min(ox,mw-ow)));oy=Math.round(mh<=oh?(mh-oh)/2:Math.max(0,Math.min(oy,mh-oh)));
+  o.fillStyle='#22262e';o.fillRect(0,0,ow,oh);LB=[];world(t,ox,oy,(s,x,y)=>LB.push([s,x,y]));
+  const fullR=S.free?(t-freeT)*.35:0;
+  if(!S.free||fullR<Math.hypot(ow,oh)){
+    o.globalCompositeOperation='saturation';o.fillStyle='#808080';o.fillRect(0,0,ow,oh);o.globalCompositeOperation='source-over';
+    o.fillStyle='rgba(190,196,208,.22)';o.fillRect(0,0,ow,oh);
+    o.save();o.beginPath();const hx=P.px*TS+8-ox,hy=P.py*TS+8-oy;o.moveTo(hx+26,hy);o.arc(hx,hy,26,0,7);
+    for(const key of S.done){const q=objs[key];if(!q)continue;const st=rT[key]===undefined?-1e9:rT[key],r=60*Math.min(1,(t-st)/1400);
+      if(r>0){const px=q.x*TS+8-ox,py=q.y*TS+8-oy;o.moveTo(px+r,py);o.arc(px,py,r,0,7)}}
+    if(S.free&&fullR>0){o.moveTo(hx+fullR,hy);o.arc(hx,hy,fullR,0,7)}
+    o.clip();world(t,ox,oy,()=>{});o.restore()}
+  cx.imageSmoothingEnabled=false;cx.clearRect(0,0,VW,VH);cx.drawImage(off,0,0,ow,oh,0,0,ow*k,oh*k);
+  cx.font='700 '+Math.max(11,Math.round(k*4.2))+'px "Noto Sans KR",sans-serif';cx.textAlign='center';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.7)';cx.fillStyle='#fff';
+  for(const [s,x,y] of LB){const sx=(x-ox)*k,sy=(y-oy)*k-3;cx.strokeText(s,sx,sy);cx.fillText(s,sx,sy)}
+  requestAnimationFrame(frame)}
+
+hud();idle();checkNear();requestAnimationFrame(frame);
+if(!S.intro)card('잃어버린 목소리','Когда-то в Чосоне люди и духи жили в мире, пока звучала речь. Но теневой токкэби украл голоса: люди онемели, брошенные слова одичали и стали чудищами, а мир посерел.\n\nТолько у вас голос остался. Каждое слово, сказанное по-корейски, возвращает миру цвет.','Начать',()=>{S.intro=true;save()});
+}
+</script>
+</body>
+</html>
