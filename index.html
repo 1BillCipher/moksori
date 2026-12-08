@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>잃어버린 목소리 — Потерянный голос</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1a1d24">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Brush+Script&family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -54,8 +58,9 @@ button:disabled{opacity:.45;cursor:default}
 .mic{background:var(--pink);color:var(--paper);flex:1}.mic.on{background:var(--seal);animation:pulse 1s infinite}
 #typeF{display:flex;gap:8px}
 #typeF input{flex:1;font-size:16px;font-family:inherit;min-height:44px;border-radius:10px;border:1px solid #c9bea6;background:#fbf7ec;color:var(--pink);padding:0 12px}
+.mode{margin-top:6px;font-size:13px;color:var(--pmute)}.link{background:none;border:0;padding:0 4px;min-height:32px;color:var(--seal);text-decoration:underline;font-weight:700}
 #res{margin-top:8px;font-size:15px;min-height:1.5em;font-weight:700}#res.good{color:#3f7a24}#res.ok{color:#9a6a10}#res.bad{color:var(--seal)}
-#speak.talk #mic,#speak.talk #typeF,#speak.talk #res{display:none}
+#speak.talk #mic,#speak.talk #typeF,#speak.talk #res,#speak.talk .mode{display:none}
 #speak.talk .ko{font-size:clamp(22px,6vw,30px);color:var(--pink)}
 @keyframes bob{50%{transform:translateY(-6px)}}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
@@ -103,6 +108,7 @@ button:disabled{opacity:.45;cursor:default}
       <div class="btns"><button id="mic" class="mic">Сказать</button><button id="hear" class="ghost">Послушать</button></div>
       <form id="typeF"><input id="typeI" lang="ko" autocomplete="off" placeholder="или напишите по-корейски"><button class="ghost">OK</button></form>
       <div id="res"></div>
+      <div class="mode"><span id="modeT"></span> <button id="modeB" class="link">сменить</button></div>
     </div>
   </section>
 </div>
@@ -204,17 +210,65 @@ function judge(alts){if(!cur)return;let best=0,heard='';
   r.className=best>=.85?'good':best>=.6?'ok':'bad';cur.cb(best)}
 const fail=()=>{$('res').textContent+=' — нужно от 70%, попробуйте ещё'};
 
-/* ---------- Речь ---------- */
+/* ---------- Речь: Google (если есть) или офлайн-модель Whisper ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
-$('mic').onclick=()=>{if(!cur||busy)return;const r=$('res');
-  if(!SR){r.className='bad';r.textContent='Этот браузер не распознаёт речь — напишите ответ ниже. Лучше всего работает Chrome.';return}
+let MODE='';try{MODE=localStorage.getItem('moksori-asr')||''}catch(e){}
+if(MODE!=='google'&&MODE!=='offline')MODE=SR?'google':'offline';
+function setMode(m){MODE=m;try{localStorage.setItem('moksori-asr',m)}catch(e){}
+  $('modeT').textContent='Распознавание: '+(m==='google'?'Google (нужен интернет)':'офлайн, на устройстве');if(m==='offline')getASR().catch(()=>{})}
+$('modeB').onclick=()=>setMode(MODE==='google'?'offline':'google');
+const micUI=(on,txt)=>{$('mic').classList.toggle('on',on);$('mic').textContent=txt||'Сказать'};
+function say(cls,t){const r=$('res');r.className=cls;r.textContent=t}
+$('mic').onclick=()=>{if(!cur||busy)return;MODE==='offline'?offlineMic():googleMic()};
+
+function googleMic(){
+  if(!SR){setMode('offline');offlineMic();return}
   if(rec){rec.stop();return}
-  rec=new SR();rec.lang='ko-KR';rec.maxAlternatives=5;rec.interimResults=false;let got=false;
-  $('mic').classList.add('on');$('mic').textContent='Слушаю…';
-  rec.onresult=e=>{got=true;judge([...e.results[0]].map(a=>a.transcript))};
-  rec.onerror=e=>{got=true;r.className='bad';r.textContent=(e.error==='not-allowed'||e.error==='service-not-allowed')?'Нет доступа к микрофону — разрешите его в браузере':e.error==='no-speech'?'Ничего не услышал, попробуйте ещё':'Ошибка распознавания: '+e.error};
-  rec.onend=()=>{rec=null;$('mic').classList.remove('on');$('mic').textContent='Сказать';if(!got){r.className='bad';r.textContent='Ничего не услышал, попробуйте ещё'}};
-  try{rec.start()}catch(e){rec=null;$('mic').classList.remove('on');$('mic').textContent='Сказать'}};
+  rec=new SR();rec.lang='ko-KR';rec.maxAlternatives=5;rec.interimResults=true;rec.continuous=false;let got=false,interim='',err='';
+  micUI(true,'Слушаю…');say('','Говорите…');
+  rec.onresult=e=>{const res=e.results[e.results.length-1];
+    if(res.isFinal){if(got)return;got=true;judge([...res].map(a=>a.transcript));try{rec.stop()}catch(_){}}
+    else{interim=[...e.results].map(x=>x[0].transcript).join('');say('','Слышу: '+interim)}};
+  rec.onerror=e=>{err=e.error};
+  rec.onend=()=>{rec=null;micUI(false);if(got)return;
+    if(interim){got=true;judge([interim]);return}
+    if(['network','service-not-allowed','language-not-supported'].includes(err)){setMode('offline');
+      say('bad','Распознавание Google здесь не работает — включил офлайн-режим. Нажмите «Сказать» ещё раз');return}
+    say('bad',err==='not-allowed'?'Нет доступа к микрофону — разрешите его в браузере':
+      err==='audio-capture'?'Микрофон занят или не найден':
+      'Ничего не услышал'+(err?' ('+err+')':'')+'. Дождитесь «Говорите…» и сразу говорите погромче')};
+  try{rec.start()}catch(e){rec=null;micUI(false)}}
+
+let asrP=null;
+function getASR(){if(asrP)return asrP;const files={};
+  asrP=import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2').then(({pipeline,env})=>{
+    env.allowLocalModels=false;
+    return pipeline('automatic-speech-recognition','Xenova/whisper-base',{dtype:'q8',device:'wasm',progress_callback:p=>{
+      if(p.status==='progress'&&p.total){files[p.file]=[p.loaded,p.total];let l=0,t=0;for(const k in files){l+=files[k][0];t+=files[k][1]}
+        if(cur&&!offRec)say('','Загружаю модель распознавания: '+Math.round(l/t*100)+'% (только в первый раз, ~80 МБ)')}}})});
+  asrP.catch(()=>{asrP=null});return asrP}
+
+let offRec=null,offStream=null,offT=0,offBusy=false;
+async function offlineMic(){
+  if(offBusy)return;
+  if(offRec){offRec.stop();return}
+  let asr;
+  try{if(!window.__asrReady)say('','Загружаю модель распознавания… (только в первый раз)');asr=await getASR();window.__asrReady=true}
+  catch(e){say('bad','Не удалось загрузить модель (нужен интернет в первый раз): '+(e.message||e));return}
+  try{offStream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})}
+  catch(e){say('bad','Нет доступа к микрофону — разрешите его в настройках браузера');return}
+  const chunks=[];offRec=new MediaRecorder(offStream);
+  offRec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  offRec.onstop=async()=>{clearTimeout(offT);offStream.getTracks().forEach(t=>t.stop());offRec=null;offBusy=true;micUI(false,'Распознаю…');say('','Распознаю…');
+    try{const buf=await new Blob(chunks).arrayBuffer();
+      const ac=new (window.AudioContext||window.webkitAudioContext)({sampleRate:16000});const ab=await ac.decodeAudioData(buf);ac.close();
+      const out=await asr(ab.getChannelData(0),{language:'korean',task:'transcribe'});
+      const t=(out&&out.text||'').trim();
+      if(!t)say('bad','Ничего не услышал — попробуйте ещё, погромче');else judge([t]);
+    }catch(e){say('bad','Ошибка распознавания: '+(e.message||e))}
+    offBusy=false;micUI(false)};
+  offRec.start();micUI(true,'Стоп');say('','Говорите, потом нажмите «Стоп»');
+  offT=setTimeout(()=>{if(offRec)offRec.stop()},7000)}
 $('hear').onclick=()=>{if(!talkKo||!window.speechSynthesis)return;speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(talkKo);u.lang='ko-KR';u.rate=.8;speechSynthesis.speak(u)};
 $('typeF').onsubmit=e=>{e.preventDefault();const v=$('typeI').value.trim();if(!v||busy)return;$('typeI').value='';judge([v])};
@@ -358,7 +412,8 @@ function frame(t){P.px+=(S.x-P.px)*.3;P.py+=(S.y-P.py)*.3;if(Math.abs(S.x-P.px)<
   for(const [s,x,y] of LB){const sx=(x-ox)*k,sy=(y-oy)*k-3;cx.strokeText(s,sx,sy);cx.fillText(s,sx,sy)}
   requestAnimationFrame(frame)}
 
-hud();idle();checkNear();requestAnimationFrame(frame);
+setMode(MODE);hud();idle();checkNear();requestAnimationFrame(frame);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(!S.intro)card('잃어버린 목소리','Когда-то в Чосоне люди и духи жили в мире, пока звучала речь. Но теневой токкэби украл голоса: люди онемели, брошенные слова одичали и стали чудищами, а мир посерел.\n\nТолько у вас голос остался. Каждое слово, сказанное по-корейски, возвращает миру цвет.','Начать',()=>{S.intro=true;save()});
 }
 </script>
